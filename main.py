@@ -4,16 +4,20 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 from langdetect import detect
 from openai import OpenAI
-from dotenv import load_dotenv
 
-# Load environment variables
-load_dotenv()
-
-# Initialize OpenAI client
+# Initialize OpenAI client (secure)
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 # Create FastAPI app
 app = FastAPI()
+
+# =========================
+# 🟢 HEALTH CHECK (IMPORTANT FOR RENDER)
+# =========================
+@app.get("/")
+def home():
+    return {"message": "AI Agent is running 🚀"}
+
 
 # =========================
 # 🧠 MEMORY SYSTEM
@@ -94,7 +98,7 @@ def chat(req: RequestModel):
     user_text = req.text
     user_id = req.user_id
 
-    # 🌐 Language detection (safe)
+    # 🌐 Language detection
     try:
         lang = detect(user_text)
     except:
@@ -108,13 +112,13 @@ def chat(req: RequestModel):
     # 🧠 Get memory
     memory = get_memory(user_id)
 
-    # ⚡ TOOL FIRST (Low latency)
+    # ⚡ TOOL FIRST (fast response)
     tool_response = handle_tools(user_text, user_id)
 
     if tool_response:
         final_response = tool_response
     else:
-        # 🤖 LLM response (safe)
+        # 🤖 LLM response
         try:
             response = client.chat.completions.create(
                 model="gpt-4o-mini",
@@ -150,7 +154,7 @@ def chat(req: RequestModel):
 
 
 # =========================
-# ▶️ RUN SERVER
+# ▶️ RUN SERVER (LOCAL ONLY)
 # =========================
 if __name__ == "__main__":
     import uvicorn
